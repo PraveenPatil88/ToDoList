@@ -78,7 +78,37 @@ def update_task_list():
         widget.destroy()
 
     # Display tasks
-    for index, task in enumerate(tasks):
+        # Prepare task order based on selected sorting option
+    sort_option = sort_var.get()
+
+    task_indices = list(range(len(tasks)))
+
+    priority_orders = {
+        "High Priority": {"High": 0, "Medium": 1, "Low": 2},
+        "Medium Priority": {"Medium": 0, "High": 1, "Low": 2},
+        "Low Priority": {"Low": 0, "Medium": 1, "High": 2}
+    }
+
+    if sort_option in priority_orders:
+        order = priority_orders[sort_option]
+
+        task_indices.sort(
+            key=lambda i: order.get(
+                tasks[i].get("priority", "Medium"), 1
+            )
+        )
+
+    elif sort_option == "Due Date":
+        task_indices.sort(
+            key=lambda i: (
+                not bool(tasks[i].get("due_date")),
+                tasks[i].get("due_date") or ""
+            )
+        )
+
+    # Display tasks in selected order
+    for index in task_indices:
+        task = tasks[index]
 
         # Apply selected filter
         if current_filter == "pending" and task["completed"]:
@@ -283,7 +313,22 @@ def update_task_list():
     )
 
     overdue_value.config(text=str(overdue))
+    completion_rate = (
+        (completed / total * 100) if total > 0 else 0
+    )
 
+    completion_value.config(
+        text=f"{completion_rate:.0f}%"
+    )
+    
+    # Update sidebar task progress
+    progress_percentage.config(
+        text=f"{completion_rate:.0f}%"
+    )
+
+    progress_fill.place_configure(
+        relwidth=completion_rate / 100
+    )
 
 
 def add_task():
@@ -538,12 +583,14 @@ theme_button = tk.Button(
 theme_button.pack(side="right", anchor="n")
 
 
+
 def toggle_theme():
 
     global dark_mode
 
     if dark_mode:
-        # Switch to Light Mode
+        # ---------------- LIGHT MODE ----------------
+
         root.configure(bg=BG_COLOR)
         header.configure(bg=BG_COLOR)
         title.configure(bg=BG_COLOR, fg=TEXT_COLOR)
@@ -557,21 +604,77 @@ def toggle_theme():
         )
 
         dark_mode = False
+
         sidebar.configure(bg=SIDEBAR_COLOR)
         sidebar_title.configure(
-        bg=SIDEBAR_COLOR,
-        fg=SECONDARY
+            bg=SIDEBAR_COLOR,
+            fg=SECONDARY
         )
+        
+        # Sidebar Progress - Light Mode
+        progress_section.configure(bg=SIDEBAR_COLOR)
+
+        progress_heading.configure(
+            bg=SIDEBAR_COLOR,
+            fg=SECONDARY
+        )
+
+        progress_percentage.configure(
+            bg=SIDEBAR_COLOR,
+            fg=PRIMARY
+        )
+
+        progress_track.configure(bg="#E5E8F0")
+        progress_fill.configure(bg=PRIMARY)
+
         task_area.configure(bg=CARD_COLOR)
         dashboard.configure(bg=CARD_COLOR)
         dashboard_title.configure(
-        bg=CARD_COLOR,
-        fg=TEXT_COLOR
+            bg=CARD_COLOR,
+            fg=TEXT_COLOR
         )
         stats_frame.configure(bg=CARD_COLOR)
+
+        # Restore statistic cards to Light Mode
+        for card in (
+            total_card,
+            completed_card,
+            pending_card,
+            overdue_card,
+            completion_card
+        ):
+            card.configure(
+                bg="#F7F8FC",
+                highlightbackground="#E5E8F0"
+            )
+
+        for value in (
+            total_value,
+            completed_value,
+            pending_value,
+            overdue_value,
+            completion_value
+        ):
+            value.configure(bg="#F7F8FC")
+
+        for label in (
+            total_title,
+            completed_title,
+            pending_title,
+            overdue_title,
+            completion_title
+        ):
+            label.configure(
+                bg="#F7F8FC",
+                fg=SECONDARY
+            )
+
         # Restore Add Task section
         input_section.configure(bg=CARD_COLOR)
-        input_title.configure(bg=CARD_COLOR, fg=TEXT_COLOR)
+        input_title.configure(
+            bg=CARD_COLOR,
+            fg=TEXT_COLOR
+        )
 
         entry_row.configure(bg=CARD_COLOR)
         priority_row.configure(bg=CARD_COLOR)
@@ -588,6 +691,7 @@ def toggle_theme():
             activebackground=CARD_COLOR,
             selectcolor=CARD_COLOR
         )
+
         # Restore task input box
         task_entry.configure(
             bg="#F7F8FC",
@@ -611,6 +715,7 @@ def toggle_theme():
             fieldbackground=[("readonly", "white")],
             foreground=[("readonly", TEXT_COLOR)]
         )
+
         # Light Mode Date Picker
         style.configure(
             "DateEntry",
@@ -619,14 +724,39 @@ def toggle_theme():
             foreground=TEXT_COLOR,
             arrowcolor=TEXT_COLOR
         )
-        
+
+        # Restore Task List Header
+        list_header.configure(bg=CARD_COLOR)
+
+        task_list_title.configure(
+            bg=CARD_COLOR,
+            fg=TEXT_COLOR
+        )
+
+        # Restore Search Box
+        search_entry.configure(
+            bg="#F7F8FC",
+            fg=TEXT_COLOR,
+            insertbackground=TEXT_COLOR,
+            highlightbackground="#E1E4ED",
+            highlightcolor=PRIMARY
+        )
+
+        # Restore Task Count
+        total_label.configure(
+            bg="#F0EFFF",
+            fg=PRIMARY
+        )
+
     else:
-        # Switch to Dark Mode
+        # ---------------- DARK MODE ----------------
+
         root.configure(bg=DARK_BG_COLOR)
         header.configure(bg=DARK_BG_COLOR)
         title.configure(bg=DARK_BG_COLOR, fg=DARK_TEXT_COLOR)
         subtitle.configure(bg=DARK_BG_COLOR, fg=DARK_SECONDARY)
         workspace.configure(bg=DARK_CARD_COLOR)
+
         theme_button.configure(
             text="☀ Light Mode",
             bg=DARK_PRIMARY,
@@ -634,53 +764,77 @@ def toggle_theme():
         )
 
         dark_mode = True
+
         sidebar.configure(bg=DARK_SIDEBAR_COLOR)
         sidebar_title.configure(
-        bg=DARK_SIDEBAR_COLOR,
-        fg=DARK_SECONDARY
+            bg=DARK_SIDEBAR_COLOR,
+            fg=DARK_SECONDARY
         )
+        # Sidebar Progress - Dark Mode
+        progress_section.configure(bg=DARK_SIDEBAR_COLOR)
+
+        progress_heading.configure(
+            bg=DARK_SIDEBAR_COLOR,
+            fg=DARK_SECONDARY
+        )
+
+        progress_percentage.configure(
+            bg=DARK_SIDEBAR_COLOR,
+            fg=DARK_PRIMARY
+        )
+
+        progress_track.configure(bg="#383D50")
+        progress_fill.configure(bg=DARK_PRIMARY)
+        
+        
         task_area.configure(bg=DARK_CARD_COLOR)
         dashboard.configure(bg=DARK_CARD_COLOR)
         dashboard_title.configure(
-        bg=DARK_CARD_COLOR,
-        fg=DARK_TEXT_COLOR
+            bg=DARK_CARD_COLOR,
+            fg=DARK_TEXT_COLOR
         )
-        stats_frame.configure(bg=DARK_CARD_COLOR)  
+        stats_frame.configure(bg=DARK_CARD_COLOR)
+
         # Update statistic cards
         for card in (
             total_card,
             completed_card,
             pending_card,
-            overdue_card
-            ):
+            overdue_card,
+            completion_card
+        ):
             card.configure(
-            bg=DARK_CARD_COLOR,
-            highlightbackground="#383D50"
-        )
+                bg=DARK_CARD_COLOR,
+                highlightbackground="#383D50"
+            )
 
         for value in (
             total_value,
             completed_value,
             pending_value,
-            overdue_value
-            ):
+            overdue_value,
+            completion_value
+        ):
             value.configure(bg=DARK_CARD_COLOR)
 
         for label in (
             total_title,
             completed_title,
             pending_title,
-            overdue_title
-            ):
+            overdue_title,
+            completion_title
+        ):
             label.configure(
-            bg=DARK_CARD_COLOR,
-            fg=DARK_SECONDARY
+                bg=DARK_CARD_COLOR,
+                fg=DARK_SECONDARY
             )
 
         total_value.configure(fg=DARK_PRIMARY)
         completed_value.configure(fg=DARK_GREEN)
         pending_value.configure(fg=DARK_BLUE)
-        overdue_value.configure(fg=DARK_RED) 
+        overdue_value.configure(fg=DARK_RED)
+        completion_value.configure(fg=DARK_PRIMARY)
+
         # Update Add Task section
         input_section.configure(bg=DARK_CARD_COLOR)
         input_title.configure(
@@ -703,6 +857,7 @@ def toggle_theme():
             activebackground=DARK_CARD_COLOR,
             selectcolor=DARK_BG_COLOR
         )
+
         # Style task input box
         task_entry.configure(
             bg=DARK_BG_COLOR,
@@ -726,6 +881,7 @@ def toggle_theme():
             fieldbackground=[("readonly", DARK_BG_COLOR)],
             foreground=[("readonly", DARK_TEXT_COLOR)]
         )
+
         # Dark Mode Date Picker
         style.configure(
             "DateEntry",
@@ -734,6 +890,31 @@ def toggle_theme():
             foreground=DARK_TEXT_COLOR,
             arrowcolor=DARK_TEXT_COLOR
         )
+
+        # Task List Header
+        list_header.configure(bg=DARK_CARD_COLOR)
+
+        task_list_title.configure(
+            bg=DARK_CARD_COLOR,
+            fg=DARK_TEXT_COLOR
+        )
+
+        # Search Box
+        search_entry.configure(
+            bg=DARK_BG_COLOR,
+            fg=DARK_TEXT_COLOR,
+            insertbackground=DARK_TEXT_COLOR,
+            highlightbackground="#383D50",
+            highlightcolor=DARK_PRIMARY
+        )
+
+        # Task Count
+        total_label.configure(
+            bg="#303449",
+            fg=DARK_PRIMARY
+        )
+
+        
         
 title = tk.Label(
     header,
@@ -873,6 +1054,13 @@ def show_completed_tasks():
 def search_tasks(event=None):
     selected_task[0] = None
     update_task_list()
+
+# ---------------- SORT TASKS ----------------
+
+def sort_tasks(event=None):
+    selected_task[0] = None
+    update_task_list()
+    
     
 # ---------------- NAVIGATION BUTTONS ----------------
 
@@ -896,6 +1084,62 @@ completed_button = create_sidebar_button(
     show_completed_tasks
 )
 completed_button.pack(fill="x", padx=10, pady=5)
+
+
+# ---------------- SIDEBAR TASK PROGRESS ----------------
+
+progress_section = tk.Frame(
+    sidebar,
+    bg=SIDEBAR_COLOR
+)
+progress_section.pack(
+    fill="x",
+    padx=15,
+    pady=(30, 10)
+)
+
+# Progress heading
+progress_heading = tk.Label(
+    progress_section,
+    text="TASK PROGRESS",
+    font=("Segoe UI", 10, "bold"),
+    bg=SIDEBAR_COLOR,
+    fg=SECONDARY
+)
+progress_heading.pack(anchor="w", pady=(0, 12))
+
+# Percentage label
+progress_percentage = tk.Label(
+    progress_section,
+    text="0%",
+    font=("Segoe UI", 18, "bold"),
+    bg=SIDEBAR_COLOR,
+    fg=PRIMARY
+)
+progress_percentage.pack(anchor="w", pady=(0, 8))
+
+# Progress bar background
+progress_track = tk.Frame(
+    progress_section,
+    bg="#E5E8F0",
+    height=9
+)
+progress_track.pack(fill="x")
+
+progress_track.pack_propagate(False)
+
+# Progress bar fill
+progress_fill = tk.Frame(
+    progress_track,
+    bg=PRIMARY
+)
+progress_fill.place(
+    relx=0,
+    rely=0,
+    relwidth=0,
+    relheight=1
+)
+
 
 # ---------------- DASHBOARD ----------------
 
@@ -975,11 +1219,16 @@ overdue_card, overdue_value, overdue_title = create_stat_card(
     stats_frame, "Overdue", RED
 )
 
+completion_card, completion_value, completion_title = create_stat_card(
+    stats_frame, "Completion Rate", PRIMARY
+)
+
 for card in (
     total_card,
     completed_card,
     pending_card,
-    overdue_card
+    overdue_card,
+    completion_card
 ):
     card.pack(
         side="left",
@@ -1128,14 +1377,36 @@ def toggle_due_date():
 list_header = tk.Frame(task_area, bg=CARD_COLOR)
 list_header.pack(fill="x", padx=20, pady=(5, 8))
 
-tk.Label(
+task_list_title = tk.Label(
     list_header,
     text="Your Task List",
     font=("Segoe UI", 17, "bold"),
     bg=CARD_COLOR,
     fg=TEXT_COLOR
-).pack(side="left")
+)
 
+task_list_title.pack(side="left")
+
+# Sort Tasks
+sort_var = tk.StringVar(value="Default")
+
+sort_combo = ttk.Combobox(
+    list_header,
+    textvariable=sort_var,
+    values=[
+        "Default",
+        "High Priority",
+        "Medium Priority",
+        "Low Priority",
+        "Due Date"
+    ],
+    state="readonly",
+    font=("Segoe UI", 9),
+    width=16
+)
+
+sort_combo.pack(side="right", padx=(5, 5), ipady=3)
+sort_combo.bind("<<ComboboxSelected>>", sort_tasks)
 # Search box
 search_var = tk.StringVar()
 
