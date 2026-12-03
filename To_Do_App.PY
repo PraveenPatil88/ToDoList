@@ -1,19 +1,15 @@
-
 import tkinter as tk
 from tkinter import messagebox, simpledialog
 from tkinter import ttk
 from tkcalendar import DateEntry
 from datetime import date
+import json
+import os
 
-# ---------------- MAIN WINDOW ----------------
 
-root = tk.Tk()
-root.title("To-Do List App")
-root.geometry("950x720")
-root.minsize(760, 600)
-root.configure(bg="#F4F6FB")
+# ---------------- COLOR PALETTE ----------------
 
-# Color palette
+# Light Mode
 BG_COLOR = "#F4F6FB"
 CARD_COLOR = "#FFFFFF"
 PRIMARY = "#635BDB"
@@ -24,10 +20,55 @@ RED = "#E05252"
 BLUE = "#3478DB"
 GREY = "#777D91"
 
-tasks = []
+# Dark Mode
+DARK_BG_COLOR = "#171923"
+DARK_CARD_COLOR = "#242736"
+DARK_PRIMARY = "#8179F5"
+DARK_TEXT_COLOR = "#F1F2F8"
+DARK_SECONDARY = "#A5A9BC"
+DARK_GREEN = "#36C98F"
+DARK_RED = "#FF7373"
+DARK_BLUE = "#65A5FF"
+DARK_GREY = "#A5A9BC"
+
+# Default Theme
+dark_mode = False
+
+# ---------------- MAIN WINDOW ----------------
+
+root = tk.Tk()
+root.title("To-Do List App")
+root.geometry("950x720")
+root.minsize(760, 600)
+root.configure(bg=BG_COLOR)
+
+# Current theme
+dark_mode = False
+
+
+# ---------------- TASK DATA STORAGE ----------------
+
+TASKS_FILE = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)),
+    "tasks.json"
+)
+
+def load_tasks():
+    try:
+        with open(TASKS_FILE, "r", encoding="utf-8") as file:
+            return json.load(file)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return []
+
+def save_tasks():
+    with open(TASKS_FILE, "w", encoding="utf-8") as file:
+        json.dump(tasks, file, indent=4)
+
+tasks = load_tasks()
 selected_task = [None]
 
 # ---------------- FUNCTIONS ----------------
+
 
 
 def update_task_list():
@@ -36,19 +77,22 @@ def update_task_list():
     for widget in task_container.winfo_children():
         widget.destroy()
 
+    # Display tasks
     for index, task in enumerate(tasks):
-            # Apply selected filter
+
+        # Apply selected filter
         if current_filter == "pending" and task["completed"]:
             continue
 
         if current_filter == "completed" and not task["completed"]:
             continue
-            # Apply search filter
+
+        # Apply search filter
         search_text = search_var.get().strip().lower()
 
         if search_text not in task["name"].lower():
             continue
-        
+
         # Individual task card
         task_card = tk.Frame(
             task_container,
@@ -81,7 +125,12 @@ def update_task_list():
             fg=status_color,
             width=3
         )
-        status_label.pack(side="left", padx=(10, 5), pady=12)
+
+        status_label.pack(
+            side="left",
+            padx=(10, 5),
+            pady=12
+        )
 
         # Task name
         task_label = tk.Label(
@@ -92,6 +141,7 @@ def update_task_list():
             fg=task_color,
             anchor="w"
         )
+
         task_label.pack(
             side="left",
             fill="x",
@@ -99,103 +149,105 @@ def update_task_list():
             padx=10,
             pady=15
         )
+
         # Display task priority
+        priority = task.get("priority", "Medium")
 
-    priority = task.get("priority", "Medium")
+        priority_colors = {
+            "High": "#FCE4E4",
+            "Medium": "#FFF0D9",
+            "Low": "#DDF5E8"
+        }
 
-    priority_colors = {
-        "High": "#FCE4E4",
-        "Medium": "#FFF0D9",
-        "Low": "#DDF5E8"
-    }
+        priority_text_colors = {
+            "High": "#D93636",
+            "Medium": "#C47A12",
+            "Low": "#168653"
+        }
 
-    priority_text_colors = {
-        "High": "#D93636",
-        "Medium": "#C47A12",
-        "Low": "#168653"
-    }
-
-    priority_badge = tk.Label(
-        task_card,
-        text=priority.upper(),
-        font=("Segoe UI", 10, "bold"),
-        bg=priority_colors.get(priority, "#FFF0D9"),
-        fg=priority_text_colors.get(priority, "#C47A12"),
-        padx=12,
-        pady=6
-    )
-
-    priority_badge.pack(
-        side="right",
-        padx=20
-    )
-    # ---------------- DUE DATE DISPLAY ----------------
-
-    due_date = task.get("due_date")
-
-    if due_date:
-
-        deadline = date.fromisoformat(due_date)
-        today = date.today()
-
-        if task["completed"]:
-            due_text = f"Due: {deadline.strftime('%d-%m-%Y')}"
-            due_color = "#E5E7EB"
-            due_text_color = "#777D91"
-
-        elif deadline < today:
-            due_text = f"OVERDUE: {deadline.strftime('%d-%m-%Y')}"
-            due_color = "#FCE4E4"
-            due_text_color = "#D93636"
-
-        elif deadline == today:
-            due_text = "DUE TODAY"
-            due_color = "#FFF0D9"
-            due_text_color = "#C47A12"
-
-        else:
-            due_text = f"Due: {deadline.strftime('%d-%m-%Y')}"
-            due_color = "#E5F0FF"
-            due_text_color = "#3478DB"
-
-        due_label = tk.Label(
+        priority_badge = tk.Label(
             task_card,
-            text=due_text,
-            font=("Segoe UI", 9, "bold"),
-            bg=due_color,
-            fg=due_text_color,
-            padx=10,
+            text=priority.upper(),
+            font=("Segoe UI", 10, "bold"),
+            bg=priority_colors.get(priority, "#FFF0D9"),
+            fg=priority_text_colors.get(priority, "#C47A12"),
+            padx=12,
             pady=6
         )
 
-        due_label.pack(
+        priority_badge.pack(
             side="right",
-            padx=5
+            padx=20
         )
 
-       # Make clicking a card select its task
-    def select_task(event, task_index=index):
+        # Display due date
+        due_date = task.get("due_date")
+
+        if due_date:
+
+            deadline = date.fromisoformat(due_date)
+            today = date.today()
+
+            if task["completed"]:
+                due_text = f"Due: {deadline.strftime('%d-%m-%Y')}"
+                due_color = "#E5E7EB"
+                due_text_color = "#777D91"
+
+            elif deadline < today:
+                due_text = f"OVERDUE: {deadline.strftime('%d-%m-%Y')}"
+                due_color = "#FCE4E4"
+                due_text_color = "#D93636"
+
+            elif deadline == today:
+                due_text = "DUE TODAY"
+                due_color = "#FFF0D9"
+                due_text_color = "#C47A12"
+
+            else:
+                due_text = f"Due: {deadline.strftime('%d-%m-%Y')}"
+                due_color = "#E5F0FF"
+                due_text_color = "#3478DB"
+
+            due_label = tk.Label(
+                task_card,
+                text=due_text,
+                font=("Segoe UI", 9, "bold"),
+                bg=due_color,
+                fg=due_text_color,
+                padx=10,
+                pady=6
+            )
+
+            due_label.pack(
+                side="right",
+                padx=5
+            )
+
+        # Make clicking a card select its task
+        def select_task(event, task_index=index):
             selected_task[0] = task_index
             update_task_list()
 
-    task_card.bind("<Button-1>", select_task)
-    status_label.bind("<Button-1>", select_task)
-    task_label.bind("<Button-1>", select_task)
+        task_card.bind("<Button-1>", select_task)
+        status_label.bind("<Button-1>", select_task)
+        task_label.bind("<Button-1>", select_task)
 
         # Highlight selected task
-    if selected_task[0] == index:
+        if selected_task[0] == index:
             task_card.configure(
                 bg="#EFEDFF",
                 highlightbackground=PRIMARY
             )
+
             task_label.configure(bg="#EFEDFF")
             status_label.configure(bg="#EFEDFF")
 
+    # Calculate task statistics
     total = len(tasks)
     completed = sum(1 for task in tasks if task["completed"])
     pending = total - completed
-    # Update sidebar task counts
 
+    # Update sidebar task counts
     all_button.config(
         text=f"  ▦   All Tasks ({total})"
     )
@@ -212,10 +264,11 @@ def update_task_list():
         text=f"Total: {total} | Completed: {completed} | Pending: {pending}"
     )
 
+    # Update scrolling area
     canvas.update_idletasks()
     canvas.configure(scrollregion=canvas.bbox("all"))
-    # ---------------- UPDATE DASHBOARD ----------------
 
+    # Update dashboard
     today = date.today()
 
     total_value.config(text=str(total))
@@ -230,6 +283,7 @@ def update_task_list():
     )
 
     overdue_value.config(text=str(overdue))
+
 
 
 def add_task():
@@ -251,6 +305,7 @@ def add_task():
             "priority": priority_var.get(),
             "due_date": selected_date
         })
+        save_tasks()
         selected_task[0] = None
 
         update_task_list()
@@ -270,6 +325,7 @@ def toggle_complete():
     if index is not None and index < len(tasks):
 
         tasks[index]["completed"] = not tasks[index]["completed"]
+        save_tasks()
 
         update_task_list()
 
@@ -278,30 +334,137 @@ def toggle_complete():
             "Selection Error",
             "Please select a task first."
         )
+
 def update_task():
 
     index = selected_task[0]
 
     if index is not None and index < len(tasks):
 
-        current_task = tasks[index]["name"]
+        current_task = tasks[index]
 
-        new_task = simpledialog.askstring(
-            "Update Task",
-            "Edit your task:",
-            initialvalue=current_task,
-            parent=root
+        edit_window = tk.Toplevel(root)
+        edit_window.title("Update Task")
+        edit_window.geometry("350x480")
+        edit_window.resizable(False, False)
+        edit_window.configure(bg=BG_COLOR)
+        edit_window.transient(root)
+        edit_window.grab_set()
+
+        tk.Label(
+            edit_window,
+            text="Update Task",
+            font=("Arial", 16, "bold"),
+            bg=BG_COLOR,
+            fg=TEXT_COLOR
+        ).pack(pady=15)
+
+        # Task name
+        tk.Label(
+            edit_window,
+            text="Task Name",
+            bg=BG_COLOR,
+            fg=TEXT_COLOR
+        ).pack(anchor="w", padx=25)
+
+        name_var = tk.StringVar(value=current_task["name"])
+
+        name_entry = tk.Entry(
+            edit_window,
+            textvariable=name_var,
+            width=35
+        )
+        name_entry.pack(padx=25, pady=8)
+        name_entry.focus_set()
+
+        # Priority
+        tk.Label(
+            edit_window,
+            text="Priority",
+            bg=BG_COLOR,
+            fg=TEXT_COLOR
+        ).pack(anchor="w", padx=25, pady=(10, 0))
+
+        priority_var = tk.StringVar(
+            value=current_task.get("priority", "Medium")
         )
 
-        if new_task and new_task.strip():
-            tasks[index]["name"] = new_task.strip()
+        priority_box = ttk.Combobox(
+            edit_window,
+            textvariable=priority_var,
+            values=["High", "Medium", "Low"],
+            state="readonly",
+            width=32
+        )
+        priority_box.pack(padx=25, pady=8)
+
+        # Due date
+        due_date_var = tk.BooleanVar(
+            value=bool(current_task.get("due_date"))
+        )
+
+        tk.Checkbutton(
+            edit_window,
+            text="Set Due Date",
+            variable=due_date_var,
+            bg=BG_COLOR,
+            fg=TEXT_COLOR,
+            activebackground=BG_COLOR
+        ).pack(pady=8)
+
+        date_entry = DateEntry(
+            edit_window,
+            width=30,
+            date_pattern="yyyy-mm-dd"
+        )
+        date_entry.pack(pady=5)
+
+        if current_task.get("due_date"):
+            date_entry.set_date(
+                date.fromisoformat(current_task["due_date"])
+            )
+
+        def save_changes():
+
+            new_name = name_var.get().strip()
+
+            if not new_name:
+                messagebox.showwarning(
+                    "Invalid Task",
+                    "Task name cannot be empty.",
+                    parent=edit_window
+                )
+                return
+
+            current_task["name"] = new_name
+            current_task["priority"] = priority_var.get()
+
+            if due_date_var.get():
+                current_task["due_date"] = date_entry.get_date().isoformat()
+            else:
+                current_task["due_date"] = None
+
+            save_tasks()
             update_task_list()
+            edit_window.destroy()
+
+        tk.Button(
+            edit_window,
+            text="Save Changes",
+            command=save_changes,
+            bg="#635BDB",
+            fg="white",
+            font=("Arial", 10, "bold"),
+            relief="flat",
+            cursor="hand2"
+        ).pack(pady=20)
 
     else:
         messagebox.showwarning(
             "Selection Error",
             "Please select a task to update."
         )
+
         
 def delete_task():
 
@@ -310,6 +473,7 @@ def delete_task():
     if index is not None and index < len(tasks):
 
         del tasks[index]
+        save_tasks()
         selected_task[0] = None
 
         update_task_list()
@@ -331,6 +495,7 @@ def clear_all():
 
     if answer:
         tasks.clear()
+        save_tasks()
         selected_task[0] = None
         update_task_list()
 
@@ -356,6 +521,220 @@ style.configure(
 header = tk.Frame(root, bg=BG_COLOR)
 header.pack(fill="x", padx=35, pady=(20, 12))
 
+# Theme toggle button
+theme_button = tk.Button(
+    header,
+    text="🌙 Dark Mode",
+    font=("Segoe UI", 10, "bold"),
+    bg=PRIMARY,
+    fg="white",
+    relief="flat",
+    cursor="hand2",
+    padx=15,
+    pady=8,
+    command=lambda: toggle_theme()
+)
+
+theme_button.pack(side="right", anchor="n")
+
+
+def toggle_theme():
+
+    global dark_mode
+
+    if dark_mode:
+        # Switch to Light Mode
+        root.configure(bg=BG_COLOR)
+        header.configure(bg=BG_COLOR)
+        title.configure(bg=BG_COLOR, fg=TEXT_COLOR)
+        subtitle.configure(bg=BG_COLOR, fg=SECONDARY)
+        workspace.configure(bg=CARD_COLOR)
+
+        theme_button.configure(
+            text="🌙 Dark Mode",
+            bg=PRIMARY,
+            fg="white"
+        )
+
+        dark_mode = False
+        sidebar.configure(bg=SIDEBAR_COLOR)
+        sidebar_title.configure(
+        bg=SIDEBAR_COLOR,
+        fg=SECONDARY
+        )
+        task_area.configure(bg=CARD_COLOR)
+        dashboard.configure(bg=CARD_COLOR)
+        dashboard_title.configure(
+        bg=CARD_COLOR,
+        fg=TEXT_COLOR
+        )
+        stats_frame.configure(bg=CARD_COLOR)
+        # Restore Add Task section
+        input_section.configure(bg=CARD_COLOR)
+        input_title.configure(bg=CARD_COLOR, fg=TEXT_COLOR)
+
+        entry_row.configure(bg=CARD_COLOR)
+        priority_row.configure(bg=CARD_COLOR)
+        due_date_row.configure(bg=CARD_COLOR)
+
+        priority_label.configure(
+            bg=CARD_COLOR,
+            fg=TEXT_COLOR
+        )
+
+        due_date_check.configure(
+            bg=CARD_COLOR,
+            fg=TEXT_COLOR,
+            activebackground=CARD_COLOR,
+            selectcolor=CARD_COLOR
+        )
+        # Restore task input box
+        task_entry.configure(
+            bg="#F7F8FC",
+            fg=TEXT_COLOR,
+            insertbackground=TEXT_COLOR,
+            highlightbackground="#E1E4ED",
+            highlightcolor=PRIMARY
+        )
+
+        # Restore dropdowns
+        style.configure(
+            "TCombobox",
+            fieldbackground="white",
+            background="#F0F0F0",
+            foreground=TEXT_COLOR,
+            arrowcolor=TEXT_COLOR
+        )
+
+        style.map(
+            "TCombobox",
+            fieldbackground=[("readonly", "white")],
+            foreground=[("readonly", TEXT_COLOR)]
+        )
+        # Light Mode Date Picker
+        style.configure(
+            "DateEntry",
+            fieldbackground="white",
+            background=PRIMARY,
+            foreground=TEXT_COLOR,
+            arrowcolor=TEXT_COLOR
+        )
+        
+    else:
+        # Switch to Dark Mode
+        root.configure(bg=DARK_BG_COLOR)
+        header.configure(bg=DARK_BG_COLOR)
+        title.configure(bg=DARK_BG_COLOR, fg=DARK_TEXT_COLOR)
+        subtitle.configure(bg=DARK_BG_COLOR, fg=DARK_SECONDARY)
+        workspace.configure(bg=DARK_CARD_COLOR)
+        theme_button.configure(
+            text="☀ Light Mode",
+            bg=DARK_PRIMARY,
+            fg="white"
+        )
+
+        dark_mode = True
+        sidebar.configure(bg=DARK_SIDEBAR_COLOR)
+        sidebar_title.configure(
+        bg=DARK_SIDEBAR_COLOR,
+        fg=DARK_SECONDARY
+        )
+        task_area.configure(bg=DARK_CARD_COLOR)
+        dashboard.configure(bg=DARK_CARD_COLOR)
+        dashboard_title.configure(
+        bg=DARK_CARD_COLOR,
+        fg=DARK_TEXT_COLOR
+        )
+        stats_frame.configure(bg=DARK_CARD_COLOR)  
+        # Update statistic cards
+        for card in (
+            total_card,
+            completed_card,
+            pending_card,
+            overdue_card
+            ):
+            card.configure(
+            bg=DARK_CARD_COLOR,
+            highlightbackground="#383D50"
+        )
+
+        for value in (
+            total_value,
+            completed_value,
+            pending_value,
+            overdue_value
+            ):
+            value.configure(bg=DARK_CARD_COLOR)
+
+        for label in (
+            total_title,
+            completed_title,
+            pending_title,
+            overdue_title
+            ):
+            label.configure(
+            bg=DARK_CARD_COLOR,
+            fg=DARK_SECONDARY
+            )
+
+        total_value.configure(fg=DARK_PRIMARY)
+        completed_value.configure(fg=DARK_GREEN)
+        pending_value.configure(fg=DARK_BLUE)
+        overdue_value.configure(fg=DARK_RED) 
+        # Update Add Task section
+        input_section.configure(bg=DARK_CARD_COLOR)
+        input_title.configure(
+            bg=DARK_CARD_COLOR,
+            fg=DARK_TEXT_COLOR
+        )
+
+        entry_row.configure(bg=DARK_CARD_COLOR)
+        priority_row.configure(bg=DARK_CARD_COLOR)
+        due_date_row.configure(bg=DARK_CARD_COLOR)
+
+        priority_label.configure(
+            bg=DARK_CARD_COLOR,
+            fg=DARK_TEXT_COLOR
+        )
+
+        due_date_check.configure(
+            bg=DARK_CARD_COLOR,
+            fg=DARK_TEXT_COLOR,
+            activebackground=DARK_CARD_COLOR,
+            selectcolor=DARK_BG_COLOR
+        )
+        # Style task input box
+        task_entry.configure(
+            bg=DARK_BG_COLOR,
+            fg=DARK_TEXT_COLOR,
+            insertbackground=DARK_TEXT_COLOR,
+            highlightbackground="#383D50",
+            highlightcolor=DARK_PRIMARY
+        )
+
+        # Style dropdowns
+        style.configure(
+            "TCombobox",
+            fieldbackground=DARK_BG_COLOR,
+            background=DARK_CARD_COLOR,
+            foreground=DARK_TEXT_COLOR,
+            arrowcolor=DARK_TEXT_COLOR
+        )
+
+        style.map(
+            "TCombobox",
+            fieldbackground=[("readonly", DARK_BG_COLOR)],
+            foreground=[("readonly", DARK_TEXT_COLOR)]
+        )
+        # Dark Mode Date Picker
+        style.configure(
+            "DateEntry",
+            fieldbackground=DARK_BG_COLOR,
+            background=DARK_PRIMARY,
+            foreground=DARK_TEXT_COLOR,
+            arrowcolor=DARK_TEXT_COLOR
+        )
+        
 title = tk.Label(
     header,
     text="My Tasks",
@@ -398,11 +777,15 @@ workspace.pack(
     pady=10
 )
 
+
 # ---------------- SIDEBAR ----------------
+
+SIDEBAR_COLOR = "#F7F7FC"
+DARK_SIDEBAR_COLOR = "#202333"
 
 sidebar = tk.Frame(
     workspace,
-    bg="#F7F7FC",
+    bg=SIDEBAR_COLOR,
     width=180
 )
 
@@ -419,7 +802,7 @@ sidebar_title = tk.Label(
     sidebar,
     text="WORKSPACE",
     font=("Segoe UI", 9, "bold"),
-    bg="#F7F7FC",
+    bg=SIDEBAR_COLOR,
     fg=SECONDARY
 )
 
@@ -440,6 +823,7 @@ task_area.pack(
     fill="both",
     expand=True
 )
+
 
 # ---------------- SIDEBAR NAVIGATION ----------------
 
@@ -562,30 +946,32 @@ def create_stat_card(parent, title, color):
 
     value_label.pack(anchor="w", padx=10, pady=(7, 0))
 
-    tk.Label(
+    title_label = tk.Label(
         card,
         text=title,
         font=("Segoe UI", 9),
         bg="#F7F8FC",
         fg=SECONDARY
-    ).pack(anchor="w", padx=10, pady=(0, 7))
+    )
 
-    return card, value_label
+    title_label.pack(anchor="w", padx=10, pady=(0, 7))
+
+    return card, value_label, title_label
 
 
-total_card, total_value = create_stat_card(
+total_card, total_value, total_title = create_stat_card(
     stats_frame, "Total Tasks", PRIMARY
 )
 
-completed_card, completed_value = create_stat_card(
+completed_card, completed_value, completed_title = create_stat_card(
     stats_frame, "Completed", GREEN
 )
 
-pending_card, pending_value = create_stat_card(
+pending_card, pending_value, pending_title = create_stat_card(
     stats_frame, "Pending", BLUE
 )
 
-overdue_card, overdue_value = create_stat_card(
+overdue_card, overdue_value, overdue_title = create_stat_card(
     stats_frame, "Overdue", RED
 )
 
@@ -914,5 +1300,6 @@ clear_button.pack(
 
 # ---------------- START APPLICATION ----------------
 
+update_task_list()
 task_entry.focus()
 root.mainloop()
