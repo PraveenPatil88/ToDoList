@@ -124,10 +124,14 @@ def update_task_list():
             continue
 
         # Individual task card
+        task_card_bg = (
+            DARK_CARD_COLOR if dark_mode else "#F9FAFD"
+        )
+
         task_card = tk.Frame(
             task_container,
-            bg="#F9FAFD",
-            highlightbackground="#E5E8F0",
+            bg=task_card_bg,
+            highlightbackground="#383D50" if dark_mode else "#E5E8F0",
             highlightthickness=1
         )
 
@@ -137,21 +141,20 @@ def update_task_list():
             pady=7
         )
 
-        # Completion indicator
         if task["completed"]:
             status = "✓"
-            status_color = GREEN
-            task_color = SECONDARY
+            status_color = DARK_GREEN if dark_mode else GREEN
+            task_color = DARK_SECONDARY if dark_mode else SECONDARY
         else:
             status = "○"
-            status_color = PRIMARY
-            task_color = TEXT_COLOR
+            status_color = DARK_PRIMARY if dark_mode else PRIMARY
+            task_color = DARK_TEXT_COLOR if dark_mode else TEXT_COLOR
 
         status_label = tk.Label(
             task_card,
             text=status,
             font=("Segoe UI", 20, "bold"),
-            bg="#F9FAFD",
+            bg=task_card_bg,
             fg=status_color,
             width=3
         )
@@ -167,7 +170,7 @@ def update_task_list():
             task_card,
             text=task["name"],
             font=("Segoe UI", 15, "bold"),
-            bg="#F9FAFD",
+            bg=task_card_bg,
             fg=task_color,
             anchor="w"
         )
@@ -262,15 +265,17 @@ def update_task_list():
         status_label.bind("<Button-1>", select_task)
         task_label.bind("<Button-1>", select_task)
 
+        selected_bg = "#38324F" if dark_mode else "#EFEDFF"
+        
         # Highlight selected task
         if selected_task[0] == index:
             task_card.configure(
-                bg="#EFEDFF",
+                bg=selected_bg,
                 highlightbackground=PRIMARY
             )
 
-            task_label.configure(bg="#EFEDFF")
-            status_label.configure(bg="#EFEDFF")
+            task_label.configure(bg=selected_bg)
+            status_label.configure(bg=selected_bg)
 
     # Calculate task statistics
     total = len(tasks)
