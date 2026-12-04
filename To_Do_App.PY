@@ -186,17 +186,31 @@ def update_task_list():
         # Display task priority
         priority = task.get("priority", "Medium")
 
-        priority_colors = {
-            "High": "#FCE4E4",
-            "Medium": "#FFF0D9",
-            "Low": "#DDF5E8"
-        }
+        if dark_mode:
+            priority_colors = {
+                "High": "#512F39",
+                "Medium": "#51412D",
+                "Low": "#24483B"
+            }
 
-        priority_text_colors = {
-            "High": "#D93636",
-            "Medium": "#C47A12",
-            "Low": "#168653"
-        }
+            priority_text_colors = {
+                "High": "#FF9B9B",
+                "Medium": "#FFD18A",
+                "Low": "#8DE0B5"
+            }
+
+        else:
+            priority_colors = {
+                "High": "#FCE4E4",
+                "Medium": "#FFF0D9",
+                "Low": "#DDF5E8"
+            }
+
+            priority_text_colors = {
+                "High": "#D93636",
+                "Medium": "#C47A12",
+                "Low": "#168653"
+            }
 
         priority_badge = tk.Label(
             task_card,
@@ -223,23 +237,23 @@ def update_task_list():
 
             if task["completed"]:
                 due_text = f"Due: {deadline.strftime('%d-%m-%Y')}"
-                due_color = "#E5E7EB"
-                due_text_color = "#777D91"
+                due_color = "#383D50" if dark_mode else "#E5E7EB"
+                due_text_color = "#A5A9BC" if dark_mode else "#777D91"
 
             elif deadline < today:
                 due_text = f"OVERDUE: {deadline.strftime('%d-%m-%Y')}"
-                due_color = "#FCE4E4"
-                due_text_color = "#D93636"
+                due_color = "#512F39" if dark_mode else "#FCE4E4"
+                due_text_color = "#FF9B9B" if dark_mode else "#D93636"
 
             elif deadline == today:
                 due_text = "DUE TODAY"
-                due_color = "#FFF0D9"
-                due_text_color = "#C47A12"
+                due_color = "#51412D" if dark_mode else "#FFF0D9"
+                due_text_color = "#FFD18A" if dark_mode else "#C47A12"
 
             else:
                 due_text = f"Due: {deadline.strftime('%d-%m-%Y')}"
-                due_color = "#E5F0FF"
-                due_text_color = "#3478DB"
+                due_color = "#263D59" if dark_mode else "#E5F0FF"
+                due_text_color = "#8DBBFF" if dark_mode else "#3478DB"
 
             due_label = tk.Label(
                 task_card,
@@ -616,6 +630,15 @@ def toggle_theme():
             fg=SECONDARY
         )
         
+                # Sidebar Buttons - Light Mode
+        for button in (all_button, pending_button, completed_button):
+            button.configure(
+                bg="#F7F7FC",
+                fg=TEXT_COLOR,
+                activebackground="#EFEDFF",
+                activeforeground=PRIMARY
+            )
+        
         # Sidebar Progress - Light Mode
         progress_section.configure(bg=SIDEBAR_COLOR)
 
@@ -633,6 +656,10 @@ def toggle_theme():
         progress_fill.configure(bg=PRIMARY)
 
         task_area.configure(bg=CARD_COLOR)
+        button_section.configure(bg=CARD_COLOR)
+        list_frame.configure(bg=CARD_COLOR)
+        canvas.configure(bg=CARD_COLOR)
+        task_container.configure(bg=CARD_COLOR)
         dashboard.configure(bg=CARD_COLOR)
         dashboard_title.configure(
             bg=CARD_COLOR,
@@ -737,7 +764,6 @@ def toggle_theme():
             bg=CARD_COLOR,
             fg=TEXT_COLOR
         )
-
         # Restore Search Box
         search_entry.configure(
             bg="#F7F8FC",
@@ -775,6 +801,15 @@ def toggle_theme():
             bg=DARK_SIDEBAR_COLOR,
             fg=DARK_SECONDARY
         )
+        
+                # Sidebar Buttons - Dark Mode
+        for button in (all_button, pending_button, completed_button):
+            button.configure(
+                bg=DARK_CARD_COLOR,
+                fg=DARK_TEXT_COLOR,
+                activebackground="#383D50",
+                activeforeground=DARK_PRIMARY
+            )
         # Sidebar Progress - Dark Mode
         progress_section.configure(bg=DARK_SIDEBAR_COLOR)
 
@@ -793,6 +828,10 @@ def toggle_theme():
         
         
         task_area.configure(bg=DARK_CARD_COLOR)
+        button_section.configure(bg=DARK_CARD_COLOR)
+        list_frame.configure(bg=DARK_CARD_COLOR)
+        canvas.configure(bg=DARK_CARD_COLOR)
+        task_container.configure(bg=DARK_CARD_COLOR)
         dashboard.configure(bg=DARK_CARD_COLOR)
         dashboard_title.configure(
             bg=DARK_CARD_COLOR,
@@ -1013,16 +1052,17 @@ task_area.pack(
 
 # ---------------- SIDEBAR NAVIGATION ----------------
 
+
 def create_sidebar_button(text, icon, command):
 
     return tk.Button(
         sidebar,
         text=f"  {icon}   {text}",
         font=("Segoe UI", 10, "bold"),
-        bg="#F7F7FC",
-        fg=TEXT_COLOR,
-        activebackground="#EFEDFF",
-        activeforeground=PRIMARY,
+        bg=DARK_CARD_COLOR if dark_mode else "#F7F7FC",
+        fg=DARK_TEXT_COLOR if dark_mode else TEXT_COLOR,
+        activebackground="#383D50" if dark_mode else "#EFEDFF",
+        activeforeground=DARK_PRIMARY if dark_mode else PRIMARY,
         relief="flat",
         anchor="w",
         cursor="hand2",
@@ -1459,7 +1499,10 @@ button_section.pack(
 )
 
 
-list_frame = tk.Frame(task_area, bg=CARD_COLOR)
+list_frame = tk.Frame(
+    task_area,
+    bg=DARK_CARD_COLOR if dark_mode else CARD_COLOR
+)
 list_frame.pack(
     side="top",
     fill="both",
@@ -1471,7 +1514,7 @@ list_frame.pack(
 # Canvas for scrolling
 canvas = tk.Canvas(
     list_frame,
-    bg=CARD_COLOR,
+    bg=DARK_CARD_COLOR if dark_mode else CARD_COLOR,
     highlightthickness=0
 )
 canvas.pack(side="left", fill="both", expand=True)
@@ -1486,7 +1529,10 @@ scrollbar.pack(side="right", fill="y")
 canvas.configure(yscrollcommand=scrollbar.set)
 
 # Frame containing all task cards
-task_container = tk.Frame(canvas, bg=CARD_COLOR)
+task_container = tk.Frame(
+    canvas,
+    bg=DARK_CARD_COLOR if dark_mode else CARD_COLOR
+)
 
 canvas_window = canvas.create_window(
     (0, 0),
